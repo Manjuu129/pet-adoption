@@ -1,0 +1,87 @@
+spring:
+  application:
+    name: petadopt-backend
+  
+  # Database Configuration - Development
+  datasource:
+    url: jdbc:postgresql://localhost:5432/petadopt_db_dev
+    username: petadopt_user
+    password: petadopt_password
+    driver-class-name: org.postgresql.Driver
+  
+  # JPA Configuration
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+    open-in-view: false
+  
+  # Flyway Configuration
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baselineOnMigrate: true
+  
+  # Jackson Configuration
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+
+# Server Configuration
+server:
+  port: 8080
+  servlet:
+    context-path: /
+
+# JWT Configuration
+app:
+  jwt:
+    secret: dev-secret-key-change-in-production-make-it-very-long-and-random-256-bits
+    expiration: 86400000
+    refresh-expiration: 604800000
+  
+  # File Upload Configuration
+  file:
+    max-size: 10485760
+    allowed-types: image/jpeg,image/png,image/gif,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document
+  
+  # CORS Configuration
+  cors:
+    allowed-origins: http://localhost:5173,http://localhost:3000
+
+# Minio Configuration (Development)
+minio:
+  url: http://localhost:9000
+  access-key: minioadmin
+  secret-key: minioadmin
+  bucket-name: petadopt-storage
+
+# Actuator Configuration
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,info
+  endpoint:
+    health:
+      show-details: always
+  health:
+    livenessState:
+      enabled: true
+    readinessState:
+      enabled: true
+
+# Logging
+logging:
+  level:
+    root: INFO
+    com.petadopt: DEBUG
+    org.springframework.security: DEBUG
+    org.springframework.web: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE

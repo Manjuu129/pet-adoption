@@ -1,0 +1,27 @@
+---
+- name: Common setup tasks
+  hosts: all
+  tasks:
+    - name: Update system packages
+      apt:
+        update_cache: yes
+        upgrade: dist
+      when: ansible_os_family == "Debian"
+    
+    - name: Install common packages
+      apt:
+        name:
+          - curl
+          - wget
+          - git
+          - build-essential
+          - python3-pip
+        state: present
+      when: ansible_os_family == "Debian"
+    
+    - name: Install Python dependencies
+      pip:
+        name:
+          - kubernetes
+          - docker
+        state: present

@@ -1,0 +1,26 @@
+---
+# Prod environment variables
+environment: prod
+namespace: petadopt-prod
+replicas: 3
+database_size: 50Gi
+minio_size: 100Gi
+
+docker_registry: docker.io
+image_tag: stable
+
+resources:
+  backend:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+    limits:
+      cpu: 2000m
+      memory: 2Gi
+  postgres:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+    limits:
+      cpu: 2000m
+      memory: 2Gi

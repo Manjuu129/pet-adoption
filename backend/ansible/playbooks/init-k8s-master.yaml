@@ -1,0 +1,77 @@
+---
+- name: Initialize Kubernetes Master Node
+  hosts: k8s_masters
+  become: yes
+  gather_facts: yes
+  vars:
+    pod_network_cidr: "10.244.0.0/16"
+    kubernetes_version: "1.28"
+  tasks:
+    - name: Disable swap
+      command: swapoff -a
+
+    - name: Remove swap from fstab
+      lineinfile:
+        path: /etc/fstab
+        regexp: '^.*swap.*$'
+        state: absent
+
+    - name: Enable kernel modules
+      modprobe:
+        name: "{{ item }}"
+        state: present
+      loop:
+        - overlay
+        - br_netfilter
+
+    - name: Configure sysctl for Kubernetes
+      sysctl:
+        name: "{{ item.key }}"
+        value: "{{ item.value }}"
+        sysctl_set: yes
+      loop:
+        - key: net.bridge.bridge-nf-call-iptables
+          value: 1
+        - key: net.bridge.bridge-nf-call-ip6tables
+          value: 1
+        - key: net.ipv4.ip_forward
+          value: 1
+
+    - name: Initialize Kubernetes cluster
+      command: |
+        kubeadm init --pod-network-cidr={{ pod_network_cidr }} --kubernetes-version=v{{ kubernetes_version }}
+      register: kubeadm_init
+      changed_when: false
+
+    - name: Create .kube directory
+      file:
+        path: "{{ ansible_user_dir }}/.kube"
+        state: directory
+        mode: '0755'
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+
+    - name: Copy kubeconfig to user home
+      copy:
+        src: /etc/kubernetes/admin.conf
+        dest: "{{ ansible_user_dir }}/.kube/config"
+        remote_src: yes
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: '0644'
+
+    - name: Install Flannel CNI
+      become: no
+      command: |
+        kubectl apply -f https://raw.githubusercontent.com/coreos/flannel/master/Documentation/kube-flannel.yml
+      environment:
+        KUBECONFIG: "{{ ansible_user_dir }}/.kube/config"
+
+    - name: Get join command
+      shell: kubeadm token create --print-join-command
+      register: kubernetes_join_command
+      changed_when: false
+
+    - name: Store join command in variable
+      set_fact:
+        kubernetes_join_command_str: "{{ kubernetes_join_command.stdout }}"

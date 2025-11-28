@@ -1,0 +1,26 @@
+---
+# Dev environment variables
+environment: dev
+namespace: petadopt-dev
+replicas: 2
+database_size: 10Gi
+minio_size: 10Gi
+
+docker_registry: docker.io
+image_tag: latest
+
+resources:
+  backend:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+  postgres:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi

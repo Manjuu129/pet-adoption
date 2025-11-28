@@ -1,0 +1,53 @@
+---
+- name: Deploy PetAdopt Platform
+  hosts: all
+  vars_files:
+    - vars/{{ environment }}.yml
+  tasks:
+    - name: Setup infrastructure
+      include_role:
+        name: common
+    
+    - name: Setup Docker
+      include_role:
+        name: docker-setup
+    
+    - name: Setup Kubernetes
+      include_role:
+        name: kubernetes-setup
+    
+    - name: Create namespaces
+      kubernetes.core.k8s:
+        name: "{{ item }}"
+        api_version: v1
+        kind: Namespace
+        state: present
+      loop:
+        - petadopt-dev
+        - petadopt-prod
+    
+    - name: Apply Kubernetes manifests
+      kubernetes.core.k8s:
+        state: present
+        definition: "{{ lookup('template', item) }}"
+        namespace: "{{ namespace }}"
+      loop:
+        - ../k8s/00-namespaces.yaml
+        - ../k8s/01-configmap.yaml
+        - ../k8s/02-secrets.yaml
+        - ../k8s/03-pvc.yaml
+        - ../k8s/04-services.yaml
+        - ../k8s/05-postgres.yaml
+        - ../k8s/06-minio.yaml
+        - ../k8s/07-backend.yaml
+        - ../k8s/08-hpa.yaml
+        - ../k8s/09-ingress.yaml
+    
+    - name: Verify cluster health
+      kubernetes.core.k8s_info:
+        kind: Node
+      register: node_info
+    
+    - name: Display cluster status
+      debug:
+        msg: "Cluster has {{ node_info.resources | length }} nodes"

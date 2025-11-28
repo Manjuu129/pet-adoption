@@ -1,0 +1,58 @@
+spring.application.name=petadopt-backend
+spring.profiles.active=dev
+
+# Server Configuration
+server.port=8080
+server.servlet.context-path=/
+
+# Database Configuration
+spring.datasource.url=jdbc:postgresql://localhost:5432/petadopt_db
+spring.datasource.username=petadopt_user
+spring.datasource.password=petadopt_password
+spring.datasource.driver-class-name=org.postgresql.Driver
+
+# JPA Configuration
+spring.jpa.hibernate.ddl-auto=validate
+spring.jpa.show-sql=false
+spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect
+spring.jpa.properties.hibernate.format_sql=true
+spring.jpa.open-in-view=false
+
+# Flyway Configuration
+spring.flyway.enabled=true
+spring.flyway.locations=classpath:db/migration
+spring.flyway.baselineOnMigrate=true
+
+# JWT Configuration
+app.jwt.secret=your-secret-key-change-in-production-make-it-very-long-and-random-256-bits
+app.jwt.expiration=86400000
+app.jwt.refresh-expiration=604800000
+
+# Minio Configuration (Development)
+minio.url=http://localhost:9000
+minio.access-key=minioadmin
+minio.secret-key=minioadmin
+minio.bucket-name=petadopt-storage
+
+# File Upload Configuration
+app.file.max-size=10485760
+app.file.allowed-types=image/jpeg,image/png,image/gif,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document
+
+# CORS Configuration
+app.cors.allowed-origins=http://localhost:5173,http://localhost:3000
+
+# Actuator Configuration
+management.endpoints.web.exposure.include=health,metrics,info
+management.endpoint.health.show-details=always
+management.health.livenessState.enabled=true
+management.health.readinessState.enabled=true
+
+# Logging
+logging.level.root=INFO
+logging.level.com.petadopt=DEBUG
+logging.level.org.springframework.security=DEBUG
+logging.level.org.springframework.web=DEBUG
+
+# Jackson Configuration
+spring.jackson.default-property-inclusion=non_null
+spring.jackson.serialization.write-dates-as-timestamps=false

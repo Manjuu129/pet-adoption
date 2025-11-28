@@ -1,0 +1,119 @@
+---
+- name: Deploy PetAdopt to Kubernetes
+  hosts: k8s_masters
+  gather_facts: yes
+  vars:
+    kubeconfig_path: ~/.kube/config
+    namespace_dev: petadopt-dev
+    namespace_prod: petadopt-prod
+    backend_image: petadopt/backend:latest
+    registry_url: docker.io
+    manifest_path: ./k8s
+  
+  tasks:
+    - name: Ensure kubectl is installed
+      command: which kubectl
+      register: kubectl_result
+      failed_when: kubectl_result.rc != 0
+      changed_when: false
+
+    - name: Verify cluster access
+      command: kubectl cluster-info
+      environment:
+        KUBECONFIG: "{{ kubeconfig_path }}"
+
+    - name: Create namespaces
+      command: "kubectl apply -f {{ manifest_path }}/00-namespaces.yaml"
+      environment:
+        KUBECONFIG: "{{ kubeconfig_path }}"
+
+    - name: Apply ConfigMaps
+      command: "kubectl apply -f {{ manifest_path }}/01-configmap.yaml"
+      environment:
+        KUBECONFIG: "{{ kubeconfig_path }}"
+
+    - name: Apply Secrets
+      command: "kubectl apply -f {{ manifest_path }}/02-secrets.yaml"
+      environment:
+        KUBECONFIG: "{{ kubeconfig_path }}"
+
+    - name: Apply PVCs
+      command: "kubectl apply -f {{ manifest_path }}/03-pvc.yaml"
+      environment:
+        KUBECONFIG: "{{ kubeconfig_path }}"
+
+    - name: Apply Services
+      command: "kubectl apply -f {{ manifest_path }}/04-services.yaml"
+      environment:
+        KUBECONFIG: "{{ kubeconfig_path }}"
+
+    - name: Apply PostgreSQL StatefulSet
+      command: "kubectl apply -f {{ manifest_path }}/05-postgres.yaml"
+      environment:
+        KUBECONFIG: "{{ kubeconfig_path }}"
+
+    - name: Wait for PostgreSQL to be ready (dev)
+      shell: |
+        kubectl wait --for=condition=ready pod -l app=postgres -n {{ namespace_dev }} --timeout=300s
+      environment:
+        KUBECONFIG: "{{ kubeconfig_path }}"
+      retries: 3
+      delay: 10
+
+    - name: Apply Minio Deployment
+      command: "kubectl apply -f {{ manifest_path }}/06-minio.yaml"
+      environment:
+        KUBECONFIG: "{{ kubeconfig_path }}"
+
+    - name: Wait for Minio to be ready (dev)
+      shell: |
+        kubectl wait --for=condition=ready pod -l app=minio -n {{ namespace_dev }} --timeout=300s
+      environment:
+        KUBECONFIG: "{{ kubeconfig_path }}"
+      retries: 3
+      delay: 10
+
+    - name: Apply Backend Deployment
+      command: "kubectl apply -f {{ manifest_path }}/07-backend-deployment.yaml"
+      environment:
+        KUBECONFIG: "{{ kubeconfig_path }}"
+
+    - name: Wait for Backend to be ready (dev)
+      shell: |
+        kubectl wait --for=condition=ready pod -l app=backend -n {{ namespace_dev }} --timeout=300s
+      environment:
+        KUBECONFIG: "{{ kubeconfig_path }}"
+      retries: 3
+      delay: 10
+
+    - name: Apply HPA
+      command: "kubectl apply -f {{ manifest_path }}/08-hpa.yaml"
+      environment:
+        KUBECONFIG: "{{ kubeconfig_path }}"
+
+    - name: Apply Ingress
+      command: "kubectl apply -f {{ manifest_path }}/09-ingress.yaml"
+      environment:
+        KUBECONFIG: "{{ kubeconfig_path }}"
+
+    - name: Verify deployments
+      shell: |
+        kubectl get deployments -n {{ namespace_dev }}
+        kubectl get pods -n {{ namespace_dev }}
+      environment:
+        KUBECONFIG: "{{ kubeconfig_path }}"
+      register: deployment_status
+
+    - name: Print deployment status
+      debug:
+        var: deployment_status.stdout_lines
+
+    - name: Check cluster health
+      command: kubectl get nodes
+      environment:
+        KUBECONFIG: "{{ kubeconfig_path }}"
+      register: cluster_health
+
+    - name: Print cluster health
+      debug:
+        var: cluster_health.stdout_lines

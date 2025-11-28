@@ -1,0 +1,78 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: petadopt-postgres
+    environment:
+      POSTGRES_PASSWORD: postgres_password
+      POSTGRES_USER: petadopt_user
+      POSTGRES_DB: petadopt_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U petadopt_user"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - petadopt-network
+
+  minio:
+    image: minio/minio:latest
+    container_name: petadopt-minio
+    environment:
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - petadopt-network
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: petadopt-backend
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/petadopt_db
+      SPRING_DATASOURCE_USERNAME: petadopt_user
+      SPRING_DATASOURCE_PASSWORD: postgres_password
+      APP_JWT_SECRET: your-secret-key-change-in-production-make-it-very-long-and-random-256-bits
+      MINIO_URL: http://minio:9000
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin
+      SPRING_PROFILES_ACTIVE: dev
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - petadopt-network
+
+volumes:
+  postgres_data:
+  minio_data:
+
+networks:
+  petadopt-network:
+    driver: bridge

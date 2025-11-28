@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: petadopt-dev
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: petadopt-prod
